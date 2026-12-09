@@ -1171,23 +1171,300 @@ S3_FORCE_PATH_STYLE=true`,
         ],
       },
       {
-        ...s("Payroll", "Salary templates, CTCs, payroll runs, payslips, and Form 16."),
+        ...s("Payroll", "CTC structures, payroll runs, LOP/arrears, payslips, and Form 16."),
         body: [
           {
+            p: "Kaarya handles the full compensation-to-payslip workflow inside each entity under **Finance → Salary Structure** and **Finance → Payroll Runs**. Employees access their own salary breakup, monthly payslips, and tax forms under **Pay & Benefits**.",
+          },
+          { h: "1. Salary components" },
+          {
+            p: "Create reusable pay lines under **Finance → Salary Structure → Components** (`compensation.components.manage`). Each component has a type, a calculation method, and an optional default value:",
+          },
+          {
+            table: {
+              head: ["Type", "Counts toward CTC", "Examples"],
+              rows: [
+                ["**Earning**", "Yes", "Basic, HRA, Special Allowance, Bonus"],
+                [
+                  "**Employer contribution**",
+                  "Yes",
+                  "Employer PF, Employer ESI, Gratuity provision",
+                ],
+                [
+                  "**Deduction**",
+                  "No (withheld from gross pay)",
+                  "Employee PF, Professional Tax, TDS",
+                ],
+              ],
+            },
+          },
+          {
+            table: {
+              head: ["Calculation method", "Behavior", "Example"],
+              rows: [
+                ["**Percentage of CTC**", "Computes `%` of annual CTC", "Basic = `50%` of CTC"],
+                [
+                  "**Percentage of component**",
+                  "Computes `%` of a referenced earning component",
+                  "HRA = `40%` of Basic",
+                ],
+                [
+                  "**Fixed amount**",
+                  "Fixed annual amount regardless of CTC",
+                  "Professional Tax = `2,400` / year",
+                ],
+                [
+                  "**Balance of CTC**",
+                  "Absorbs remaining CTC after all other earnings and employer contributions (one per template, earnings only)",
+                  "Special Allowance = remainder of CTC",
+                ],
+              ],
+            },
+          },
+          { h: "2. Salary templates" },
+          {
+            p: "Templates combine components into a reusable CTC breakup (`compensation.templates.manage`). Templates start as **draft** and show a live monthly/annual split preview for any test CTC. To activate a template, its earnings plus employer contributions must equal **100% of CTC** (or include a **Balance of CTC** component). Fixed-only templates always resolve to their fixed sum.",
+          },
+          { h: "3. Employee CTC & scheduled revisions" },
+          {
+            steps: [
+              "Open **Finance → Salary Structure → Employee CTC** (`compensation.assign`) and select **Assign CTC** (or **Revise** on an existing employee).",
+              "Choose an active template, enter the annual CTC, select the **effective date**, and optionally add a revision reason.",
+              "Future-dated revisions stay scheduled and are automatically promoted when that effective date arrives (`promoteDueCompensations`), while prior revisions remain in history.",
+            ],
+          },
+          {
+            note: "CTC amounts and component splits are masked as sensitive fields; revealing another employee's compensation requires `people.reveal_sensitive` and logs to the Activity Log.",
+            tone: "info",
+          },
+          { h: "4. Monthly payroll runs & calculation engine" },
+          {
+            p: "Run monthly payroll from **Finance → Payroll Runs** (`payroll.create` / `payroll.edit`). You can run the current month (or any earlier month), but future months that have not started are blocked.",
+          },
+          {
+            table: {
+              head: ["Calculation input", "How Kaarya computes it"],
+              rows: [
+                [
+                  "**Eligible roster**",
+                  "Includes employed members (`isEmployed = true`) active during any part of the calendar month, including mid-month joiners/rejoiners and leavers up to `lastWorkingDay`. Non-employed admins are excluded; employees without an active CTC are listed in the excluded summary.",
+                ],
+                [
+                  "**Stint proration**",
+                  "Prorates monthly earnings/deductions by the employee's active employment stint days inside the billing month (handling rejoin stints cleanly).",
+                ],
+                [
+                  "**Unpaid leave (LOP)**",
+                  "Counts approved unpaid leave days falling on working days (weekly offs and entity holiday calendar dates are free; half-days count as `0.5`), plus any HR/Finance extra LOP overrides on the draft payslip.",
+                ],
+                [
+                  "**Retroactive arrears**",
+                  "When a compensation revision takes effect in an already-paid earlier month, `arrearsDue` calculates the net delta and adds it to the open payroll run.",
+                ],
+                [
+                  "**Approved reimbursements**",
+                  "Claims in **`ready_for_payout`** status (whether submitted in-house or synced from an external provider such as **Billables**) are automatically claimed onto the employee's draft payslip (`queued_for_payroll`) and added to `reimbursementTotal` and `netPay`.",
+                ],
+                [
+                  "**Manual adjustments**",
+                  "Finance can add taxable/non-taxable earning or deduction adjustment lines directly to any `draft` payslip.",
+                ],
+              ],
+            },
+          },
+          { h: "5. Payslip lifecycle & actions" },
+          {
+            table: {
+              head: ["Status", "Allowed actions", "Side effects"],
+              rows: [
+                [
+                  "`draft`",
+                  "**Recalculate**, **Edit LOP / Adjustments**, **Finalize**, **Skip**",
+                  "Drafts are editable and recalculate against updated CTC, attendance/LOP, or newly approved reimbursement claims.",
+                ],
+                [
+                  "`finalized`",
+                  "**Reopen** (back to `draft`), **Publish**, **Skip**",
+                  "Locks calculations prior to payout confirmation.",
+                ],
+                [
+                  "`skipped`",
+                  "**Restore** (back to `draft`)",
+                  "Preserves any manual adjustments or LOP overrides, and releases any `queued_for_payroll` reimbursement claims back to `ready_for_payout` so they are never stuck.",
+                ],
+                [
+                  "`published`",
+                  "**Download PDF**, **Bulk ZIP**, **CSV Export**",
+                  "Visible in **My Payslips**, notifies/emails the employee, and automatically marks all queued reimbursement claims on that payslip as **`paid`**.",
+                ],
+              ],
+            },
+          },
+          { h: "6. Payroll period locks" },
+          {
+            p: "Once a completed month's payroll closes, locking the period (`PayrollPeriodLock` under **Attendance → Payroll locks**) blocks retrospective attendance edits, regularizations, and leave approvals for that month unless a user holds an override permission (`leave.payroll_exception` or `attendance.payroll_exception`).",
+          },
+          { h: "7. PDF payslips, bulk ZIP & Form 16" },
+          {
             list: [
-              "**Salary Components & Templates:** Configure earnings, employer contributions, and deductions (`% of CTC`, `% of component`, fixed amount, or `Balance of CTC`) with live monthly split previews.",
-              "**Employee CTC:** Assign or revise effective-dated compensation while keeping full historical revisions.",
-              "**Payroll Runs & Payslips:** Create monthly payroll runs, apply adjustments, generate itemized PDF payslips (`pdfkit`), bulk-download ZIP archives, and view employee **My Payslips**.",
-              "**Form 16 & Tax Documents:** Upload Part A / Part B or tax forms individually or via bulk PDF auto-matching and distribute securely to employees.",
+              "**Itemized PDFs & Bulk ZIP:** Download individual `pdfkit`-rendered payslips or stream an entire run as a single ZIP archive (`payroll.export`).",
+              "**My Payslips:** Employees view and download their published payslips under **Pay & Benefits → My Payslips**.",
+              "**Form 16 & Tax Documents:** Finance (`form16.manage`) uploads Part A (`form16_part_a`), Part B (`form16_part_b`), or tax forms individually or via **Bulk PDF Upload** (which auto-matches employees), and employees download them securely under **Pay & Benefits → Form 16**.",
             ],
           },
         ],
       },
       {
-        ...s("Reimbursements", "In-house claims and external expense provider sync."),
+        ...s(
+          "Reimbursements",
+          "In-house expense claims and external provider sync (e.g. Billables) through payroll payout.",
+        ),
         body: [
           {
-            p: "Entities can operate reimbursements in **in-house mode** (categories with per-claim/monthly limits, receipt rules, reviewer + finance approval threshold, disbursement queue) or **external mode** (HTTPS pull sync from an external expense platform via `Sync now` with idempotent `externalId` tracking).",
+            p: "Kaarya supports two reimbursement modes per entity — **In-house** (employees file claims directly in Kaarya) or **External provider** (claims are imported from an external expense platform such as **Billables**). In both modes, approvals, finance thresholds, audit trails, and payroll/direct payout run inside Kaarya.",
+          },
+          { h: "Mode comparison: In-house vs External provider (Billables)" },
+          {
+            table: {
+              head: ["Aspect", "In-house mode", "External provider mode (e.g. Billables)"],
+              rows: [
+                [
+                  "**Where employees submit**",
+                  "Inside Kaarya (**Pay & Benefits → My Reimbursement → New Claim**)",
+                  "Inside **Billables** (or your external expense app). Kaarya disables filing/editing and shows imported claims read-only.",
+                ],
+                [
+                  "**Categories & policy limits**",
+                  "Configured in Kaarya (**Categories** tab: per-claim/monthly limits, receipt rules, block or flag excess)",
+                  "Auto-created from each claim's `category` field on first sync (`taxable: true`, `receiptRequired: false`).",
+                ],
+                [
+                  "**Sync mechanism**",
+                  "Not applicable (stored natively on submit)",
+                  "Manual **Sync now** (`POST /api/org/payroll/reimbursement-categories/settings/sync`) pulls claims via HTTPS `GET`.",
+                ],
+                [
+                  "**Review, Finance Approval & Payout**",
+                  "Level-1 review → optional Level-2 Finance approval → Payroll run (`queued_for_payroll`) or Direct disbursement",
+                  "Identical approval, threshold, and payroll/direct disbursement flow once imported as `submitted`.",
+                ],
+              ],
+            },
+          },
+          { h: "Setting up an external provider (Billables)" },
+          {
+            p: "You can choose **External provider** either when creating/editing an entity in **Superadmin**, or inside the entity workspace under **Finance → Reimbursement → Settings** (`reimbursement.categories.manage`):",
+          },
+          {
+            steps: [
+              "Select **External provider** as the reimbursement source.",
+              "Enter the **Provider name** (for example, `Billables`).",
+              "Enter the **Claims API URL** — must use `https://`, resolve to a public IP/host, and have no embedded username/password in the URL.",
+              "Optionally enter a **Bearer token** if your Billables endpoint requires `Authorization: Bearer <token>`. Kaarya encrypts the token at rest (`AES-256-GCM`) and never returns it in API responses.",
+              "Save settings, then click **Sync now** in **Finance → Reimbursement** whenever you want to pull new or updated claims.",
+            ],
+          },
+          { h: "External provider (Billables) API contract" },
+          {
+            p: 'When **Sync now** runs, Kaarya issues `GET <Claims API URL>` with `Accept: application/json` (and `Authorization: Bearer <token>` if configured). HTTP redirects are rejected for SSRF safety, and the response must be valid JSON (`<= 1 MB`, `<= 5,000` claims) returning either a top-level array or `{ "data": [...] }`:',
+          },
+          {
+            code: `{
+  "data": [
+    {
+      "externalId": "billable-exp-1042",
+      "employeeEmail": "alex@example.com",
+      "title": "Client site travel",
+      "category": "Travel",
+      "expenseDate": "2026-11-25",
+      "description": "Cab from airport to client office",
+      "currency": "INR",
+      "amountClaimed": 850.5
+    }
+  ]
+}`,
+            title: "Example JSON response from Billables / external provider",
+          },
+          {
+            table: {
+              head: ["Field", "Required", "Rule & matching behavior"],
+              rows: [
+                [
+                  "`externalId`",
+                  "Yes",
+                  "Stable unique claim ID in Billables. Enforced unique per entity via `ExternalReimbursementClaimImport` (`(entityId, externalId)`).",
+                ],
+                [
+                  "`employeeEmail` (or `email`)",
+                  "Preferred",
+                  "Matched case-insensitively against active employed members (`isEmployed = true`) in that entity.",
+                ],
+                [
+                  "`employeeNumber`",
+                  "Fallback",
+                  "Used only when `employeeEmail`/`email` is omitted; must match an active employed member's `employeeNumber`.",
+                ],
+                ["`title`", "Yes", "Claim headline displayed in Kaarya review and payroll queues."],
+                [
+                  "`category`",
+                  "Yes",
+                  "Expense category name; auto-created in Kaarya if it does not exist yet.",
+                ],
+                ["`expenseDate`", "Yes", "Calendar date in `YYYY-MM-DD` format."],
+                ["`amountClaimed`", "Yes", "Positive numeric claim amount."],
+                ["`currency`", "No", "3-letter ISO currency code (defaults to `INR`)."],
+                ["`description`", "No", "Optional expense notes (defaults to empty string)."],
+              ],
+            },
+          },
+          { h: "How sync & idempotency work" },
+          {
+            list: [
+              "**First import (`imported`):** Creates the claim in Kaarya with `status = submitted`, records the `externalId` mapping, and logs an `external_sync` event.",
+              "**Updates before review (`updated`):** If a previously imported claim is still in `submitted` status inside Kaarya, subsequent syncs update its employee, category, title, date, description, currency, and `amountClaimed`.",
+              "**Protected after review (`skipped`):** Once a Kaarya reviewer moves a claim out of `submitted` (under review, approved, rejected, queued for payroll, or paid), future syncs **never overwrite** it.",
+              "**Invalid or unmatched rows (`skipped`):** Malformed rows or claims whose `employeeEmail`/`employeeNumber` does not match an active employed member in that entity are safely skipped, and totals `{ imported, updated, skipped }` are returned and logged.",
+            ],
+          },
+          { h: "Review, Finance approval & Payroll payout lifecycle" },
+          {
+            p: "Whether a claim was created in-house or synced from Billables, it follows the same auditable lifecycle to payout:",
+          },
+          {
+            table: {
+              head: ["Stage", "Permission", "What happens"],
+              rows: [
+                [
+                  "1. Claim created / synced",
+                  "Employee (in-house) or Admin **Sync now** (external)",
+                  "Claim starts in `submitted` (employees can edit `draft`/`submitted`, withdraw `submitted`, or resubmit `rejected` in in-house mode only; duplicate open in-house claims with identical category, date, and amount are blocked).",
+                ],
+                [
+                  "2. Level-1 Review",
+                  "`reimbursement.claims.review`",
+                  "Reviewer inspects details/receipts and **approves**, **partially approves** (enters `amountApproved`), or **rejects** with a mandatory note. If `amountApproved <= financeThreshold`, the claim moves straight to **`ready_for_payout`**; if above threshold, it awaits Level-2 Finance approval.",
+                ],
+                [
+                  "3. Level-2 Finance Approval",
+                  "`reimbursement.claims.finance_approve`",
+                  "Required when `amountApproved` exceeds the entity's **Finance approval threshold** (`financeThreshold` in Reimbursement Settings). Approval advances the claim to **`ready_for_payout`**.",
+                ],
+                [
+                  "4a. Payout via Payroll Run (automatic)",
+                  "`payroll.create` / `payroll.edit`",
+                  "When a monthly **Payroll Run** calculates for that employee, any **`ready_for_payout`** claim is automatically attached to the draft payslip (`status = queued_for_payroll`) and added to `reimbursementTotal` / `netPay`. Publishing the payslip marks the claim **`paid`**. Skipping or deleting the payslip releases the claim back to **`ready_for_payout`**.",
+                ],
+                [
+                  "4b. Direct Payout (off-cycle)",
+                  "`reimbursement.disbursement.manage`",
+                  "Claims not yet locked inside a published payslip can be marked **`paid`** or **`payment_failed`** directly from the Disbursement queue with payment reference notes.",
+                ],
+              ],
+            },
+          },
+          {
+            note: "Once a claim is attached to a payslip (`queued_for_payroll`), direct disbursement edits are blocked so the employee cannot be paid twice; skip or reopen the payslip first if you need to pay it outside payroll.",
+            tone: "warning",
           },
         ],
       },
@@ -1557,20 +1834,20 @@ pnpm db:studio      # Open Prisma Studio UI`,
               "**Punch ingestion:** Incoming serial numbers resolve against `BiometricDevice` (`(organizationId, serialNumber)`), map device pins via `BiometricUserMapping`, store `BiometricPunch` rows, and update `AttendanceRecord` summaries.",
             ],
           },
-          { h: "External reimbursement pull API" },
+          { h: "External reimbursement pull API (e.g. Billables)" },
           {
-            p: "Entities using an external expense tool can switch Reimbursements to **External** mode. When an administrator triggers **Sync now**, Kaarya sends `GET <providerUrl>` with `Accept: application/json` (and optional `Authorization: Bearer <token>`).",
+            p: "Entities using an external expense tool such as **Billables** switch Reimbursements to `external` mode via Superadmin entity setup or `PUT /api/org/payroll/reimbursement-categories/settings`. Triggering **Sync now** (`POST /api/org/payroll/reimbursement-categories/settings/sync`, guarded by `reimbursement.categories.manage`) pulls claims with `GET <providerUrl>` (`Accept: application/json`, optional `Authorization: Bearer <token>`).",
           },
           {
             code: `{
   "data": [
     {
-      "externalId": "expense-1042",
+      "externalId": "billable-exp-1042",
       "employeeEmail": "alex@example.com",
-      "title": "Client travel",
+      "title": "Client site travel",
       "category": "Travel",
       "expenseDate": "2026-11-25",
-      "description": "Taxi to client office",
+      "description": "Cab from airport to client office",
       "currency": "INR",
       "amountClaimed": 850.5
     }
@@ -1580,8 +1857,9 @@ pnpm db:studio      # Open Prisma Studio UI`,
           },
           {
             list: [
-              "**Transport rules:** Endpoint must use `https://`, resolve to a public host (SSRF protection), return JSON up to `1 MB` / `5,000` claims, and must not HTTP-redirect.",
-              "**Matching & idempotency:** Matches active employees by `employeeEmail` / `email` (case-insensitive) or `employeeNumber`. Uses `externalId` to upsert claims while still `submitted`; once reviewed/approved in Kaarya, later syncs do not overwrite status.",
+              "**Transport & SSRF safety:** Endpoint must use `https://`, resolve to a public IP (`resolvePublicAddress`), contain no URL credentials, reject all HTTP redirects, and return valid JSON `<= 1 MB` with at most `5,000` claims (`externalClaimSchema`).",
+              "**Employee matching & categories:** Resolves active employed members (`isEmployed: true`) in the entity by `employeeEmail` / `email` (case-insensitive) first, then `employeeNumber`. Missing categories are auto-upserted under `(entityId, nameKey)`.",
+              "**Idempotency & payroll handoff:** Tracked via `ExternalReimbursementClaimImport` (`(entityId, externalId)`). Claims enter as `submitted` and update on re-sync while still `submitted`; once reviewed in Kaarya they are never overwritten. Approved `ready_for_payout` claims are claimed automatically (`queued_for_payroll`) by `payroll-run.service.ts` (`claimForPayslip`) when calculating monthly payroll and marked `paid` when the payslip is published (`releaseClaims` restores them if a payslip is skipped).",
             ],
           },
         ],
