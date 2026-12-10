@@ -301,23 +301,22 @@ SMTP_FROM_NAME=Kaarya HRMS`,
           },
           { h3: "B. Google Sign-In for first-run Superadmin setup" },
           {
-            p: "Opening `/superadmin` for the first time asks you to sign in with Google to create the instance owner. Because the hosted cloud relay only accepts public `https://` websites, pick **one** of these local options:",
+            p: "Opening `/superadmin` for the first time asks you to sign in with Google to create the instance owner. Leaving Google Sign-In unconfigured in `apps/api/.env` disables the signup button on `/superadmin`. Set up a Google Cloud OAuth 2.0 Web Client and uncomment `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`:",
           },
           {
-            list: [
-              "**Option 1 — Run the local Google auth relay:** Clone `mittarv/hrms-google-auth-relay`, run it on port `4300`, and uncomment the relay URLs below in `apps/api/.env`.",
-              "**Option 2 — Use your own Google Cloud OAuth credentials:** Create an OAuth 2.0 Web Client in Google Cloud Console, add `http://localhost:3000/superadmin/auth/complete` (and `http://localhost:3000/login/google/callback` for employee logins) under **Authorized redirect URIs**, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/api/.env`.",
+            steps: [
+              "Open Google Cloud Console (**APIs & Services → Credentials → Create Credentials → OAuth client ID → Web application**).",
+              "Under **Authorized redirect URIs**, add `http://localhost:3000/superadmin/auth/complete` (and `http://localhost:3000/login/google/callback` if you also test employee Google sign-in).",
+              "Copy the generated Client ID and Client Secret into `apps/api/.env`.",
             ],
           },
           {
-            code: `# Option 1: Local auth relay
-GOOGLE_AUTH_RELAY_URL=http://localhost:4300
-GOOGLE_AUTH_RELAY_ISSUER_URL=http://localhost:4300
-
-# Option 2: Or use your own Google Cloud OAuth client instead
-# GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-# GOOGLE_CLIENT_SECRET=your-client-secret`,
+            code: `GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-client-secret`,
             title: "apps/api/.env (Google sign-in)",
+          },
+          {
+            note: "On public `https://` deployments that leave `GOOGLE_CLIENT_ID` unset initially, `GOOGLE_AUTH_RELAY_URL` (`https://hrms-google-auth.mitarv.com`) can provide a zero-config onboarding fallback until you add your own OAuth credentials. That fallback service is not open source and rejects `http://localhost`, so local development always uses your own Google Cloud OAuth client.",
           },
           { h: "Step 3 — Initialize the database and start Kaarya" },
           {
@@ -419,7 +418,7 @@ pnpm dev`,
                 [
                   "Google OAuth",
                   "Required for Superadmin",
-                  "Uses the shared relay by default (`https://hrms-google-auth.mitarv.com`) or your own Google Cloud OAuth client.",
+                  "Your own Google Cloud OAuth 2.0 client (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env` or Superadmin UI). Public `https://` installs can optionally start with `GOOGLE_AUTH_RELAY_URL` until custom credentials are saved.",
                 ],
                 [
                   "Biometric network",
@@ -536,7 +535,7 @@ docker build -f docker/frontend.Dockerfile -t hrms-frontend .`,
           },
           { h: "3. Start the containers" },
           {
-            p: "Start `hrms-api` with `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `WEB_APP_URL`, and `SUPERADMIN_APP_URL` (same origin, e.g. `https://hr.example.com` and `https://hr.example.com/superadmin`), plus your `STORAGE_DRIVER` and `GOOGLE_AUTH_RELAY_URL` / `SMTP_*` configuration.",
+            p: "Start `hrms-api` with `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET`, `WEB_APP_URL`, and `SUPERADMIN_APP_URL` (same origin, e.g. `https://hr.example.com` and `https://hr.example.com/superadmin`), plus your `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (or `GOOGLE_AUTH_RELAY_URL` for initial hosted `https://` onboarding), `STORAGE_DRIVER`, and `SMTP_*` configuration.",
           },
           {
             p: "Mount `/app/uploads` as a persistent volume if using `STORAGE_DRIVER=local`, or configure `STORAGE_DRIVER=s3` for stateless containers. Place Nginx, Caddy, Traefik, or Cloud Load Balancer in front of `hrms-api:4000` (`/api`, `/iclock`, `/uploads`) and `hrms-frontend:8080` (`/`, `/superadmin`).",
@@ -617,7 +616,7 @@ NODE_ENV=production pnpm --filter @hrms/api start`,
             },
           },
           {
-            note: "`JWT_SECRET` also derives the AES-256-GCM key used for stored OAuth/SMTP secrets. Rotating or changing it signs users out and makes previously stored DB client secrets unreadable (triggering fallback to the auth relay).",
+            note: "`JWT_SECRET` also derives the AES-256-GCM key used for stored OAuth/SMTP secrets. Rotating or changing it signs users out and makes previously stored DB client secrets unreadable (requiring re-entry in Superadmin or `.env` configuration).",
             tone: "warning",
           },
           { h: "Public URLs" },
@@ -670,12 +669,12 @@ NODE_ENV=production pnpm --filter @hrms/api start`,
               head: ["Variable", "Description"],
               rows: [
                 [
-                  "`GOOGLE_AUTH_RELAY_URL`, `GOOGLE_AUTH_RELAY_ISSUER_URL`",
-                  "Shared Google Auth relay for Superadmin sign-in (e.g. `https://hrms-google-auth.mitarv.com` in prod, `http://localhost:4300` locally). Issuer defaults to `GOOGLE_AUTH_RELAY_URL`.",
+                  "`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`",
+                  "Your Google Cloud OAuth 2.0 client credentials. Always used when set (overrides Superadmin DB settings and any hosted onboarding fallback).",
                 ],
                 [
-                  "`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`",
-                  "Optional own Google OAuth client. Overrides the relay and Superadmin DB settings.",
+                  "`GOOGLE_AUTH_RELAY_URL`, `GOOGLE_AUTH_RELAY_ISSUER_URL`",
+                  "Optional internal/hosted onboarding fallback (`https://hrms-google-auth.mitarv.com`) for public `https://` deployments before your own OAuth credentials are configured. Only active when `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` are not set; issuer defaults to `GOOGLE_AUTH_RELAY_URL`.",
                 ],
               ],
             },
@@ -821,40 +820,30 @@ S3_FORCE_PATH_STYLE=true`,
       {
         ...s("Google sign-in", "How superadmins and employees sign in with Google."),
         body: [
-          { h: "Superadmins" },
+          { h: "Superadmins (Recommended: Your Own Google Cloud OAuth Client)" },
           {
-            p: "Superadmins always authenticate with Google. By default Kaarya uses a shared Google sign-in relay so self-hosters do not need to create a Google Cloud OAuth app for `/superadmin`.",
+            p: "Superadmins always authenticate with Google. For self-hosted deployments and all local development, configure your own Google Cloud OAuth 2.0 Web Client by setting `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/api/.env` (or saving them under Superadmin **Security and access → Google Sign-in**):",
           },
           {
-            p: "To use your own OAuth client instead, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (or save them in Superadmin **Security and access → Google Sign-in**) and register `{SUPERADMIN_APP_URL}/auth/complete` as an authorized redirect URI.",
+            steps: [
+              "In Google Cloud Console, create an OAuth 2.0 Client ID (**Web application**).",
+              "Add `{SUPERADMIN_APP_URL}/auth/complete` (for example `http://localhost:3000/superadmin/auth/complete` or `https://hr.example.com/superadmin/auth/complete`) under **Authorized redirect URIs**.",
+              "Also add `{WEB_APP_URL}/login/google/callback` if employees will use Google sign-in.",
+              "Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/api/.env` or save them in Superadmin **Security and access → Google Sign-in**.",
+            ],
+          },
+          { h: "Optional Hosted Onboarding Fallback" },
+          {
+            p: "To help public `https://` installations get started before setting up a Google Cloud OAuth app, `GOOGLE_AUTH_RELAY_URL` can point to MittArv's managed sign-in fallback (`https://hrms-google-auth.mitarv.com`). This service is internal (not part of the open-source repository to self-host) and only runs if no `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` is configured in `.env` or the database. As soon as you add your own Google OAuth credentials, Kaarya switches immediately to using your client directly.",
+          },
+          { h: "Settings Precedence" },
+          {
+            code: `Environment (GOOGLE_CLIENT_ID/SECRET)  ->  Instance DB row  ->  Hosted onboarding fallback (GOOGLE_AUTH_RELAY_URL, if configured)`,
+            title: "Superadmin Google OAuth resolution",
           },
           { h: "Entity users" },
           {
-            p: "Entity members sign in via 6-digit Email OTP by default, and entities can optionally enable or require Google sign-in. Entity Google sign-in registers `{WEB_APP_URL}/login/google/callback` and resolves credentials in order: **entity DB row → environment variables → instance DB row**.",
-          },
-        ],
-      },
-      {
-        ...s(
-          "Google sign-in relay",
-          "How the shared relay signs superadmins in without your own OAuth client.",
-        ),
-        body: [
-          {
-            p: "Google OAuth requires every redirect URI to be whitelisted on a Google Cloud client. The **Google sign-in relay** (`mittarv/hrms-google-auth-relay`) holds one shared OAuth client and issues short-lived, audience-bound JWT tokens to self-hosted Kaarya instances.",
-          },
-          { h: "How a sign-in works" },
-          {
-            steps: [
-              "A superadmin clicks **Sign in with Google** on `/superadmin`.",
-              "Kaarya redirects to `{GOOGLE_AUTH_RELAY_URL}` with the installation's `tenant_id` and callback `{SUPERADMIN_APP_URL}/auth/complete`.",
-              "After Google authentication, the relay issues a single-use RS256 token (~90s TTL) bound to that installation and return URL.",
-              "The Kaarya API verifies the token signature via `{GOOGLE_AUTH_RELAY_ISSUER_URL}/.well-known/jwks.json`, validates audience and nonce (`jti`), and creates a session.",
-            ],
-          },
-          { h: "Return-address lock & local development" },
-          {
-            p: "The relay locks an installation's `tenant_id` to its return origin on first use to prevent hijack across domains. For local `http://localhost` development, the hosted production relay rejects `http://` callbacks — run `mittarv/hrms-google-auth-relay` locally on port `4300` or supply your own `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.",
+            p: "Entity members sign in via 6-digit Email OTP by default (no Google setup required), and each entity can optionally enable or require Google sign-in. Entity Google sign-in registers `{WEB_APP_URL}/login/google/callback` and resolves credentials in order: **entity DB row → environment variables → instance DB row**.",
           },
         ],
       },
@@ -983,7 +972,7 @@ S3_FORCE_PATH_STYLE=true`,
                 [
                   "Security and access",
                   "Google Sign-in",
-                  "Shared relay or custom Google OAuth client",
+                  "Your Google Cloud OAuth client (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`) or fallback status",
                 ],
                 [
                   "Security and access",
@@ -1650,7 +1639,7 @@ S3_FORCE_PATH_STYLE=true`,
                 [
                   "`identity`",
                   "Core",
-                  "Email OTP, Google OAuth/Relay auth, invites, SSE `/api/events`",
+                  "Email OTP, Google OAuth (plus optional hosted onboarding fallback), invites, SSE `/api/events`",
                 ],
                 [
                   "`organization`",
@@ -1926,7 +1915,7 @@ pnpm db:studio      # Open Prisma Studio UI`,
         body: [
           {
             list: [
-              "**Passwordless Auth & Replay Protection:** Entity logins use 6-digit OTPs (rate-limited, 10-min TTL) or Google OAuth; Superadmins use Google OAuth or the shared relay's single-use 90s RS256/JWKS tokens verified via `jti` consumption.",
+              "**Passwordless Auth & Replay Protection:** Entity logins use 6-digit OTPs (rate-limited, 10-min TTL) or Google OAuth; Superadmins authenticate via your Google Cloud OAuth client (or, if enabled on initial `https://` installs before adding custom OAuth, single-use 90s RS256/JWKS tokens from `GOOGLE_AUTH_RELAY_URL` verified via `jti` consumption).",
               "**Encryption at Rest:** Stored SMTP passwords and OAuth client secrets use AES-256-GCM encrypted `BLOB`s keyed from `JWT_SECRET`.",
               "**Permission Guards & Field Masking:** Every API route enforces `requirePermission(...)`, filters all tenant queries by `organizationId` from auth context, and serializes output through `serialize(...)` to mask sensitive fields (`people.reveal_sensitive` audits reason-required reveals).",
               "**Private File Access Control:** Local `/uploads` middleware blocks direct unauthenticated access to private directories (`/employees/`, `/tax-documents/`, `/comp-off/`, `/reimbursement/`, `/employee-requests/`, `/company-policies/`, `/handbook-policies/`), serving them only through authorized API download endpoints.",
@@ -2060,7 +2049,7 @@ pnpm db:studio      # Open Prisma Studio UI`,
           {
             list: [
               "**Multi-entity workspaces:** Manage multiple entities from one installation (`/{entity-slug}`) and `/superadmin`.",
-              "**Shared Google Auth Relay & SMTP:** Zero-config superadmin Google sign-in via relay, own OAuth overrides, and environment/UI SMTP.",
+              "**Google Sign-In & SMTP:** First-class Google Cloud OAuth (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` via `.env` or Superadmin UI), optional hosted onboarding fallback, and environment/UI SMTP.",
               "**Granular permissions & privacy:** Job-title permission bundles, field-level masking with reason-required audit trails, and custom employee fields.",
             ],
           },
@@ -2121,7 +2110,7 @@ pnpm db:studio      # Open Prisma Studio UI`,
                 ],
                 [
                   "Superadmin Google Sign-In button is disabled locally",
-                  "Neither `GOOGLE_AUTH_RELAY_URL` nor `GOOGLE_CLIENT_ID`/`SECRET` is set in `apps/api/.env`. Run `mittarv/hrms-google-auth-relay` on `http://localhost:4300` or configure your own Google OAuth client.",
+                  "Google Sign-In credentials are not configured yet. Create a Google Cloud OAuth 2.0 Web Client with redirect URI `http://localhost:3000/superadmin/auth/complete` (and `http://localhost:3000/login/google/callback`), and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/api/.env`.",
                 ],
                 [
                   "No sign-in OTP or invite email arrives in Mailpit",
