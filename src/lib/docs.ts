@@ -31,48 +31,58 @@ const s = (title: string, summary?: string) => ({
   summary,
 });
 
-const LOCAL_SETUP = `git clone https://github.com/mittarv/Kaarya.git
-cd Kaarya
-corepack enable
-pnpm install
-docker compose up -d
-cp apps/api/.env.example apps/api/.env
-# Edit apps/api/.env:
-#   1. Uncomment Mailpit SMTP_* settings (for local email capture)
-#   2. Set local Google auth relay (port 4300) or GOOGLE_CLIENT_ID / SECRET
-#   3. Replace JWT_SECRET (16+ random chars) before any non-local deploy
-pnpm db:migrate
-pnpm db:seed
-pnpm dev`;
-
 const SECTIONS: DocSection[] = [
   {
     title: "Getting Started",
     pages: [
       {
-        ...s("What is Kaarya?", "An overview of the open-source, self-hosted HRMS."),
+        ...s("What is Kaarya?", "A complete overview of the open-source, self-hosted HRMS."),
         body: [
           {
-            p: "Kaarya is an open-source, self-hostable Human Resource Management System (`AGPL-3.0-only`). It brings employee records, onboarding, attendance, biometric device sync, leave, payroll runs, payslips, Form 16, reimbursements, policies, rewards, and offboarding into one platform that runs on infrastructure you control.",
+            p: "Kaarya is an open-source, self-hostable Human Resource Management System (`AGPL-3.0-only`). Instead of running separate tools for every company or subsidiary, one Kaarya installation lets you manage multiple independent companies (**entities**) from a single deployment on infrastructure you control.",
+          },
+          { h: "Everything Kaarya includes" },
+          {
+            p: "Every entity gets isolated employee data, custom branding, role-based access permissions, and modular workflows tailored to how your team operates:",
           },
           {
-            p: "Kaarya is multi-entity by design. Instance-wide administration is separated from company workspaces, so a single installation can serve one organization or an entire group of distinct legal entities with strict tenant isolation.",
-          },
-          {
-            list: [
-              "Multi-entity workspace isolation (`/{entity-slug}`) with separate data, branding, and module toggles",
-              "Employee directory, bulk CSV/Excel onboarding, profiles, documents, and change requests",
-              "Attendance check-in/out, shift schedules, bulk attendance upload, and real-time eSSL ADMS biometric sync",
-              "Leave operations, balance ledgers, comp-off requests/credits, and country holiday calendars",
-              "CTC templates, employee compensation, monthly payroll runs, PDF payslips, bulk ZIP download, and Form 16",
-              "In-house reimbursements and external expense provider pull sync",
-              "Company policies, acknowledgements, announcements, rewards & recognition, and exit management",
-              "Permission-based UAM, audit logs, and column-level sensitive-field masking",
-            ],
+            table: {
+              head: ["Area", "What Kaarya handles"],
+              rows: [
+                [
+                  "**Multi-Entity Workspace & Access**",
+                  "One installation (`/{entity-slug}` per company) administered centrally at `/superadmin`, with customizable job-title permissions, access scopes, column-level field masking, custom profile fields, and full Activity Logs.",
+                ],
+                [
+                  "**People, Onboarding & Exits**",
+                  "Employee directory, email invitations, bulk CSV/Excel onboarding, verified employee & identity documents, profile change requests, interactive org chart, cost & revenue centers, and a 5-stage exit/offboarding pipeline.",
+                ],
+                [
+                  "**Time, Attendance & Biometrics**",
+                  "Web check-in/out, shift schedules, bulk attendance upload, regularizations, and real-time **eSSL / ZKTeco** biometric device sync (`/iclock`).",
+                ],
+                [
+                  "**Leave, Comp-Off & Holidays**",
+                  "Custom leave types with annual/monthly/quarterly accrual, balance ledgers, comp-off requests/credits, multi-country holiday calendars, and team approval queues.",
+                ],
+                [
+                  "**Payroll, Payslips & Form 16**",
+                  "Salary components and CTC templates, scheduled revisions, monthly payroll runs (proration, LOP, and retroactive arrears), itemized PDF payslips, bulk ZIP downloads, payroll period locks, and Form 16 distribution.",
+                ],
+                [
+                  "**Reimbursements (In-house or Billables)**",
+                  "In-house expense claims with policy limits & receipts, or pull sync from external expense tools such as **Billables** — flowing through review, finance thresholds, and automatic payroll payout.",
+                ],
+                [
+                  "**Policies, Requests & Recognition**",
+                  "Company handbook policies with read acknowledgements, scheduled announcements, unified **My Requests** tracking, and monthly **Rewards & Recognition** (nominations, voting, and winners).",
+                ],
+              ],
+            },
           },
           { h: "How a Kaarya installation is organized" },
           {
-            p: "Inside the product, the whole installation is called the **organization** and is administered from the **Superadmin** app at `/superadmin`. Each company or business unit running HR on that installation is an **entity**, with its own workspace at `/{entity-slug}`, its own people, and its own operational data.",
+            p: "Kaarya cleanly separates server-level administration from day-to-day company HR:",
           },
           {
             table: {
@@ -82,18 +92,27 @@ const SECTIONS: DocSection[] = [
                   "Superadmin",
                   "`/superadmin`",
                   "Instance superadmins",
-                  "First-run setup, entities, branding, shared structure, holiday calendars, default policies, sign-in, and SMTP settings",
+                  "First-run setup, creating/suspending entities, branding, shared departments/titles/levels, holiday calendars, default policies, Google sign-in, and SMTP settings",
                 ],
                 [
                   "Entity workspace",
                   "`/` (sign-in) and `/{entity-slug}`",
                   "Entity admins, HR, Finance, managers, and employees",
-                  "Day-to-day HR: people, leave, attendance, biometrics, payroll, payslips, reimbursements, policies, rewards, and exit",
+                  "Day-to-day HR operations: directory, attendance, leave, payroll runs, payslips, reimbursements, policies, rewards, and exit cases",
                 ],
               ],
             },
           },
-          { h: "Platform capabilities" },
+          { h: "Who Kaarya is built for" },
+          {
+            list: [
+              "**Growing multi-entity groups:** Manage parent companies, subsidiaries, or regional entities without mixing employee records, payroll runs, or policies.",
+              "**HR & People Ops teams:** Automate onboarding, leave ledgers, policy sign-offs, biometric attendance, and structured offboarding from one workspace.",
+              "**Finance teams:** Build transparent CTC templates, review expenses (native or synced from **Billables**), run monthly payroll cleanly, and publish Form 16 PDFs.",
+              "**Self-hosters & engineers:** Deploy on any Docker host, VM, or Kubernetes cluster with MySQL 8.4 and local or S3-compatible storage (GCS, AWS S3, MinIO, R2).",
+            ],
+          },
+          { h: "Current capability status" },
           {
             table: {
               head: ["Capability", "Status"],
@@ -112,7 +131,7 @@ const SECTIONS: DocSection[] = [
                   "Available",
                 ],
                 [
-                  "Reimbursement claims, multi-level review, payout tracking & external sync",
+                  "Reimbursement claims, multi-level review, payroll payouts & external sync (Billables)",
                   "Available",
                 ],
                 ["Exit & offboarding pipeline (clearance, notice policy, settlement)", "Available"],
@@ -240,67 +259,113 @@ const SECTIONS: DocSection[] = [
         ...s("Quick start", "Clone and run Kaarya locally in minutes."),
         body: [
           {
-            p: "Run Kaarya locally using Docker for infrastructure (MySQL 8.4 and Mailpit) and pnpm for the API and frontend dev servers.",
+            p: "Run Kaarya locally using Docker for the database and test email inbox, and `pnpm` to run the API and web apps.",
           },
           { h: "Prerequisites" },
           {
             list: [
               "**Node.js** `22+` (CI runs Node `24`)",
-              "**pnpm** `11+` (enable with `corepack enable`)",
-              "**Docker & Docker Compose** (or an existing MySQL 8.4 instance)",
+              "**pnpm** `11+` (run `corepack enable` once after installing Node)",
+              "**Docker & Docker Compose** (or an existing MySQL 8.4 database)",
               "**Git**",
             ],
           },
-          { h: "1. Clone, install, and start infrastructure" },
+          { h: "Step 1 — Clone, install, and start MySQL + Mailpit" },
           {
-            note: "`docker compose up -d` starts infrastructure only: MySQL 8.4 on port `3306` and Mailpit (local SMTP catcher) on ports `1025` / `8025`. The API and Vite apps run from source via `pnpm dev`.",
+            note: "`docker compose up -d` starts MySQL 8.4 (database `hrms`, user `hrms`, password `hrms`) and Mailpit (a local inbox UI at `http://localhost:8025` for testing emails). Next, you'll configure `apps/api/.env` and start Kaarya with `pnpm dev`.",
             tone: "info",
           },
-          { code: LOCAL_SETUP, title: "Terminal" },
-          { h: "2. Configure Google sign-in and local email in apps/api/.env" },
           {
-            p: "`apps/api/.env.example` already contains working MySQL settings for the Docker database, but Google sign-in and SMTP variables are commented out by default. Enable both before running `pnpm dev`:",
+            code: `git clone https://github.com/mittarv/Kaarya.git
+cd Kaarya
+corepack enable
+pnpm install
+docker compose up -d
+cp apps/api/.env.example apps/api/.env`,
+            title: "1. Download and start Docker services",
+          },
+          { h: "Step 2 — Enable local email and Google sign-in in apps/api/.env" },
+          {
+            p: "Database connection settings in `apps/api/.env` already match Docker out of the box. Before running `pnpm dev`, uncomment these two optional blocks inside `apps/api/.env`:",
+          },
+          { h3: "A. Local email inbox (recommended)" },
+          {
+            p: "So employee invitations and 6-digit login codes appear inside Mailpit (`http://localhost:8025`) instead of being skipped, uncomment these lines in `apps/api/.env`:",
           },
           {
-            steps: [
-              "**Google sign-in (required for `/superadmin` setup):** Without Google configured, `/api/setup/status` disables the signup button. Either run `mittarv/hrms-google-auth-relay` locally on port `4300` and uncomment `GOOGLE_AUTH_RELAY_URL=http://localhost:4300` and `GOOGLE_AUTH_RELAY_ISSUER_URL=http://localhost:4300` (the hosted production relay rejects `http://localhost` callbacks), **or** set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` with `http://localhost:3000/superadmin/auth/complete` (and `http://localhost:3000/login/google/callback`) registered in Google Cloud Console.",
-              "**Mailpit SMTP (recommended for testing invites and OTP codes):** Uncomment `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_FROM_EMAIL=noreply@localhost`, and `SMTP_FROM_NAME=Kaarya HRMS` so `smtpFromEnvironment` delivers emails to Mailpit at `http://localhost:8025`.",
+            code: `SMTP_HOST=localhost
+SMTP_PORT=1025
+SMTP_FROM_EMAIL=noreply@localhost
+SMTP_FROM_NAME=Kaarya HRMS`,
+            title: "apps/api/.env (Mailpit)",
+          },
+          { h3: "B. Google Sign-In for first-run Superadmin setup" },
+          {
+            p: "Opening `/superadmin` for the first time asks you to sign in with Google to create the instance owner. Because the hosted cloud relay only accepts public `https://` websites, pick **one** of these local options:",
+          },
+          {
+            list: [
+              "**Option 1 — Run the local Google auth relay:** Clone `mittarv/hrms-google-auth-relay`, run it on port `4300`, and uncomment the relay URLs below in `apps/api/.env`.",
+              "**Option 2 — Use your own Google Cloud OAuth credentials:** Create an OAuth 2.0 Web Client in Google Cloud Console, add `http://localhost:3000/superadmin/auth/complete` (and `http://localhost:3000/login/google/callback` for employee logins) under **Authorized redirect URIs**, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `apps/api/.env`.",
             ],
           },
-          { h: "3. Open the local apps" },
           {
-            p: "`pnpm dev` runs the organization app on port `3000`, the Superadmin app on port `3001`, and the API on port `4000`. Port `3000` proxies `/superadmin` and `/api` so all paths match production.",
+            code: `# Option 1: Local auth relay
+GOOGLE_AUTH_RELAY_URL=http://localhost:4300
+GOOGLE_AUTH_RELAY_ISSUER_URL=http://localhost:4300
+
+# Option 2: Or use your own Google Cloud OAuth client instead
+# GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+# GOOGLE_CLIENT_SECRET=your-client-secret`,
+            title: "apps/api/.env (Google sign-in)",
+          },
+          { h: "Step 3 — Initialize the database and start Kaarya" },
+          {
+            code: `pnpm db:migrate
+pnpm db:seed
+pnpm dev`,
+            title: "2. Migrate and run",
           },
           {
+            note: "Deploying beyond localhost? Generate a unique `JWT_SECRET` (at least 16 characters) via `openssl rand -base64 48` before starting in production.",
+            tone: "warning",
+          },
+          { h: "Step 4 — Open Kaarya and create your first company (entity)" },
+          {
             table: {
-              head: ["Service", "Local URL", "Purpose"],
+              head: ["App", "Local URL", "What it does"],
               rows: [
                 [
-                  "Superadmin",
+                  "**Superadmin**",
                   "`http://localhost:3000/superadmin`",
-                  "**Open first:** first-run Google signup, instance settings, and creating entities",
+                  "**Start here:** sign in with Google as the Superadmin owner, then create your first entity",
                 ],
                 [
-                  "Organization app",
+                  "**Company Workspace**",
                   "`http://localhost:3000`",
-                  "Sign in and access `/{entity-slug}`",
+                  "Sign in page for Entity Admins, HR, Finance, and Employees (`/{entity-slug}`)",
                 ],
+                ["**Backend API**", "`http://localhost:4000`", "HTTP API (`GET /health`)"],
                 [
-                  "Backend API",
-                  "`http://localhost:4000`",
-                  "HTTP API (`GET /health` or `GET /api/v1/health`)",
-                ],
-                [
-                  "Mailpit UI",
+                  "**Mailpit Inbox**",
                   "`http://localhost:8025`",
-                  "Inspect local OTP, invite, and notification emails",
+                  "Read local login OTP codes and invitation links",
                 ],
               ],
             },
           },
-          { h: "Custom dev ports" },
           {
-            p: "Dev servers fail fast if a port is occupied instead of silently drifting. When overriding ports, align `PORT` (API server), `API_PORT` (Vite proxy), `WEB_PORT`, `SUPERADMIN_PORT`, and the public callback URLs (`WEB_APP_URL`, `SUPERADMIN_APP_URL`, `APP_URL`):",
+            steps: [
+              "Open `http://localhost:3000/superadmin` and sign in with Google — that first account becomes the **Superadmin owner**.",
+              "Enter a name for your installation when prompted.",
+              "Open **Workforce setup → Organization structure** and add at least one department and job title.",
+              "Open **Organization → Entities → Add entity** to create your first company and invite its Entity Admin.",
+              "Open Mailpit at `http://localhost:8025`, click the invitation link, and sign in at `http://localhost:3000`.",
+            ],
+          },
+          { h: "Changing default ports" },
+          {
+            p: "If ports `3000`, `3001`, or `4000` are busy, dev servers stop with an error instead of switching ports silently. Pass matching port and URL settings so proxies and Google login redirects stay aligned:",
           },
           {
             code: `WEB_PORT=3100 SUPERADMIN_PORT=3101 API_PORT=4100 PORT=4100 \\
@@ -309,17 +374,6 @@ const SECTIONS: DocSection[] = [
   APP_URL=http://localhost:3100 \\
   pnpm dev`,
             title: "Custom ports example",
-          },
-          { h: "4. First-run setup checklist" },
-          {
-            steps: [
-              "Open `http://localhost:3000/superadmin` and sign in with Google — that account becomes the **Superadmin owner**.",
-              "Name your installation when prompted.",
-              "Verify SMTP in **Security and access → Emails & notifications** (if not set via env).",
-              "Add at least one department and job title under **Workforce setup → Organization structure**.",
-              "Open **Organization → Entities → Add entity** to create your first entity and invite its Entity Admin.",
-              "Accept the invite email (in Mailpit at `http://localhost:8025`) and sign in at `http://localhost:3000`.",
-            ],
           },
         ],
       },
@@ -1230,7 +1284,7 @@ S3_FORCE_PATH_STYLE=true`,
             steps: [
               "Open **Finance → Salary Structure → Employee CTC** (`compensation.assign`) and select **Assign CTC** (or **Revise** on an existing employee).",
               "Choose an active template, enter the annual CTC, select the **effective date**, and optionally add a revision reason.",
-              "Future-dated revisions stay scheduled and are automatically promoted when that effective date arrives (`promoteDueCompensations`), while prior revisions remain in history.",
+              "Future-dated revisions stay scheduled and automatically become active on their effective date, while prior revisions remain in history.",
             ],
           },
           {
@@ -1259,7 +1313,7 @@ S3_FORCE_PATH_STYLE=true`,
                 ],
                 [
                   "**Retroactive arrears**",
-                  "When a compensation revision takes effect in an already-paid earlier month, `arrearsDue` calculates the net delta and adds it to the open payroll run.",
+                  "When a compensation revision takes effect in an already-paid earlier month, Kaarya automatically calculates the net difference and adds it as arrears to the open payroll run.",
                 ],
                 [
                   "**Approved reimbursements**",
@@ -1480,7 +1534,7 @@ S3_FORCE_PATH_STYLE=true`,
         ...s("Requests and helpdesk", "Employee requests, profile changes, and approval queues."),
         body: [
           {
-            p: "Employees track submissions under **My Requests** (`/api/org/my-requests`), backed by a unified `RequestIndex` spanning profile change requests, leave/comp-off/attendance requests, and custom HR/Finance request types.",
+            p: "Employees submit and track requests under **My Requests**, backed by a unified request tracker spanning profile change requests, leave, comp-off, attendance, and custom HR/Finance workflows.",
           },
         ],
       },
