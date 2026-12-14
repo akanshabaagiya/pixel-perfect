@@ -69,7 +69,7 @@ function Inline({ text }: { text: string }) {
         </code>
       ) : (
         <strong key={match.index} className="font-semibold text-ink">
-          {token.slice(2, -2)}
+          <Inline text={token.slice(2, -2)} />
         </strong>
       ),
     );
