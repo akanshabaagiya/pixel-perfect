@@ -19,13 +19,7 @@ export function useReveal(dep?: unknown) {
 export function Logo() {
   return (
     <Link to="/" className="flex items-center">
-      <img
-        src="/brand/kaarya-logo.png"
-        alt="Kaarya"
-        width={578}
-        height={145}
-        className="h-6 w-auto"
-      />
+      <img src="/assets/kaarya/logo/Karya%20(Dark)%20(1).png" alt="Kaarya" className="h-7 w-auto" />
     </Link>
   );
 }
@@ -43,21 +37,27 @@ export function Btn({
     primary: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-soft",
     ghost: "border border-border bg-card text-ink hover:border-lavender",
     light: "bg-card text-ink hover:bg-surface",
-    "outline-light": "border border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10",
+    "outline-light":
+      "border border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10",
   }[variant];
   return (
-    <Button asChild variant="ghost" className={`h-auto group inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 ${styles}`}
+    <Button
+      asChild
+      variant="ghost"
+      className={`h-auto group inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 ${styles}`}
     >
       <a href={href}>{children}</a>
     </Button>
   );
 }
 
-export const Arrow = () => <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>;
+export const Arrow = () => (
+  <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+);
 
 export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-      <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs font-semibold tracking-[0.18em] text-primary">
+    <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1.5 text-xs font-semibold tracking-[0.18em] text-primary">
       <span className="h-1.5 w-1.5 rounded-full bg-primary" />
       {children}
     </span>
@@ -68,7 +68,9 @@ export function SectionHead({ title, sub }: { title: string; sub?: string }) {
   return (
     <div className="reveal mx-auto max-w-2xl text-center">
       <h2 className="text-3xl font-bold tracking-tight text-ink sm:text-5xl">{title}</h2>
-      {sub && <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">{sub}</p>}
+      {sub && (
+        <p className="mt-4 text-base leading-relaxed text-muted-foreground sm:text-lg">{sub}</p>
+      )}
     </div>
   );
 }
@@ -89,25 +91,67 @@ export function BrowserFrame({ url, children }: { url: string; children: ReactNo
   );
 }
 
-const NAV: [string, string][] = [
-  ["Product", "/#product"],
-  ["How it works", "/#how-it-works"],
-  ["Why Kaarya", "/#open-source"],
-  ["Docs", "/#docs"],
+const PRODUCT_DROPDOWN_LINKS: [string, string][] = [
+  ["Features", "/features"],
+  ["Employee Management", "/features#feature-employee"],
+  ["Organization Management", "/features#feature-organization"],
+  ["Leave & Attendance", "/features#feature-attendance"],
+  ["Compensation & Salary Structure", "/features#feature-compensation"],
+  ["Reimbursements", "/features#feature-reimbursement"],
+  ["Onboarding & Offboarding", "/features#feature-onboarding"],
+  ["Policies & Access Management", "/features#feature-policies"],
+  ["Rewards & Recognition", "/features#feature-rewards"],
+];
+
+const NAV_LINKS: [string, string][] = [
+  ["How it works", "/#implementation"],
   ["FAQs", "/#faqs"],
   ["Contact", "/#contact"],
 ];
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const [productOpen, setProductOpen] = useState(false);
   return (
     <header className="fixed inset-x-0 top-4 z-50 px-4">
       <nav className="glass mx-auto max-w-6xl rounded-2xl border border-border/80 px-4 py-2.5 shadow-soft">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <Logo />
-          <div className="hidden items-center gap-6 lg:flex">
-            {NAV.map(([l, href]) => (
-              <a key={l} href={href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-ink">
+          <div className="ml-auto hidden items-center gap-6 lg:flex">
+            <div className="group relative">
+              <a
+                href="/#product"
+                aria-haspopup="true"
+                className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-ink"
+              >
+                Product
+                <span
+                  aria-hidden
+                  className="text-[10px] transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180"
+                >
+                  ▾
+                </span>
+              </a>
+              <div className="pointer-events-none invisible absolute left-0 top-full pt-2 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:opacity-100">
+                <div className="w-72 rounded-2xl border border-border bg-card p-2 shadow-float">
+                  {PRODUCT_DROPDOWN_LINKS.map(([label, href]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      className="block rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-ink"
+                    >
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {NAV_LINKS.map(([l, href]) => (
+              <a
+                key={l}
+                href={href}
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-ink"
+              >
                 {l}
               </a>
             ))}
@@ -119,7 +163,8 @@ export function Nav() {
             >
               View on GitHub
             </a>
-            <Button variant="ghost"
+            <Button
+              variant="ghost"
               aria-label="Toggle menu"
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
@@ -132,8 +177,48 @@ export function Nav() {
         <div
           className={`grid transition-all duration-300 lg:hidden ${open ? "grid-rows-[1fr] pt-3" : "grid-rows-[0fr]"}`}
         >
-          <div className="overflow-hidden">
-            {NAV.map(([l, href]) => (
+          <div className="max-h-[75vh] overflow-y-auto">
+            <div>
+              <button
+                type="button"
+                aria-expanded={productOpen}
+                onClick={() => setProductOpen((p) => !p)}
+                className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-left text-sm font-medium text-ink hover:bg-accent"
+              >
+                <span>Product</span>
+                <span aria-hidden className="text-xs text-muted-foreground">
+                  {productOpen ? "−" : "+"}
+                </span>
+              </button>
+              {productOpen && (
+                <div className="ml-3 border-l border-border pl-3 pb-1">
+                  <a
+                    href="/#product"
+                    onClick={() => {
+                      setProductOpen(false);
+                      setOpen(false);
+                    }}
+                    className="block rounded-lg px-2 py-2 text-sm font-medium text-ink hover:bg-accent"
+                  >
+                    Product Overview
+                  </a>
+                  {PRODUCT_DROPDOWN_LINKS.map(([label, href]) => (
+                    <a
+                      key={href}
+                      href={href}
+                      onClick={() => {
+                        setProductOpen(false);
+                        setOpen(false);
+                      }}
+                      className="block rounded-lg px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-ink"
+                    >
+                      {label}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+            {NAV_LINKS.map(([l, href]) => (
               <a
                 key={l}
                 href={href}
@@ -152,9 +237,31 @@ export function Nav() {
 
 export function Footer() {
   const cols: [string, [string, string][]][] = [
-    ["Product", [["Features", "/#product"], ["How it works", "/#how-it-works"], ["Why Kaarya", "/#open-source"]]],
-    ["Resources", [["Docs", "/docs"], ["Roadmap", "/docs/roadmap"], ["License", "/#open-source"]]],
-    ["Project", [["About", "/#about"], ["Contact", "/#contact"], ["GitHub", GITHUB]]],
+    [
+      "Product",
+      [
+        ["Features", "/features"],
+        ["How it works", "/#implementation"],
+        ["Why Kaarya", "/#why"],
+      ],
+    ],
+    [
+      "Resources",
+      [
+        ["Documentation", "/docs"],
+        ["FAQs", "/#faqs"],
+      ],
+    ],
+    [
+      "Project",
+      [
+        ["About", "/#about"],
+        ["Roadmap", "/docs/roadmap"],
+        ["GitHub", GITHUB],
+        ["License", "/#why"],
+        ["Contact", "/#contact"],
+      ],
+    ],
   ];
   return (
     <footer className="border-t border-border px-4 pb-10 pt-16">
@@ -162,7 +269,8 @@ export function Footer() {
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm text-muted-foreground">
-            Open-source, self-hostable, multi-tenant HRMS for teams that want to own their HR infrastructure.
+            Open-source, self-hosted, and Multi-Entity HRMS for teams that want to own their HR
+            infrastructure.
           </p>
         </div>
         {cols.map(([h, ls]) => (
@@ -171,7 +279,10 @@ export function Footer() {
             <ul className="mt-4 space-y-2.5">
               {ls.map(([l, href]) => (
                 <li key={l}>
-                  <a href={href} className="text-sm text-muted-foreground transition-colors hover:text-ink">
+                  <a
+                    href={href}
+                    className="text-sm text-muted-foreground transition-colors hover:text-ink"
+                  >
                     {l}
                   </a>
                 </li>
@@ -180,7 +291,9 @@ export function Footer() {
           </div>
         ))}
       </div>
-      <div className="mx-auto mt-14 max-w-6xl border-t border-border pt-6 text-sm text-muted-foreground">Kaarya</div>
+      <div className="mx-auto mt-14 max-w-6xl border-t border-border pt-6 text-sm text-muted-foreground">
+        Kaarya
+      </div>
     </footer>
   );
 }
