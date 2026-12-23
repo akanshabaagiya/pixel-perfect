@@ -3,7 +3,6 @@ import {
   Award,
   Building2,
   CalendarDays,
-  Image as ImageIcon,
   Receipt,
   ShieldCheck,
   UserCheck,
@@ -25,8 +24,7 @@ export const Route = createFileRoute("/features")({
       { property: "og:title", content: "Features | Kaarya HRMS" },
       {
         property: "og:description",
-        content:
-          "Everything you need to manage your people in one open-source, self-hostable HRMS.",
+        content: "Everything you need to manage your people in one open-source, self-hosted HRMS.",
       },
       { property: "og:type", content: "website" },
     ],
@@ -40,6 +38,7 @@ type FeatureCategory = {
   summary: string;
   details: string;
   highlights: string[];
+  screenshot: string;
   icon: LucideIcon;
 };
 
@@ -49,13 +48,14 @@ const FEATURES: FeatureCategory[] = [
     title: "Employee Management",
     summary: "Centralize employee profiles, personal details, job information, and documents.",
     details:
-      "Keep every employee record structured and easy to find—from job history and reporting lines to identity, bank, and statutory details.",
+      "Keep every employee record structured and easy to find - from job history and reporting lines to identity, bank, and statutory details.",
     highlights: [
       "Centralized employee directory & profiles",
       "Job details, departments & reporting lines",
       "Verified identity & document records",
       "Profile change requests & lifecycle history",
     ],
+    screenshot: "/assets/kaarya/screenshots/Employee%20management.png",
     icon: Users,
   },
   {
@@ -65,11 +65,12 @@ const FEATURES: FeatureCategory[] = [
     details:
       "Model your company structure accurately across one or multiple entities, with clean separation between organization-wide and entity-level settings.",
     highlights: [
-      "Multi-entity & legal entity support",
+      "Multi-Entity & legal entity support",
       "Configurable departments & job titles",
       "Organizational levels & employment types",
       "Interactive org chart & reporting structure",
     ],
+    screenshot: "/assets/kaarya/screenshots/Organisational%20Management.png",
     icon: Building2,
   },
   {
@@ -84,6 +85,7 @@ const FEATURES: FeatureCategory[] = [
       "Location-specific holiday calendars",
       "Self-service requests & balance visibility",
     ],
+    screenshot: "/assets/kaarya/screenshots/Attendance%20And%20leave.png",
     icon: CalendarDays,
   },
   {
@@ -99,6 +101,7 @@ const FEATURES: FeatureCategory[] = [
       "Employee salary & payslip records",
       "Role-based masking for sensitive data",
     ],
+    screenshot: "/assets/kaarya/screenshots/Compensation%20&%20Salary%20Structure.png",
     icon: Wallet,
   },
   {
@@ -113,6 +116,7 @@ const FEATURES: FeatureCategory[] = [
       "Manager & finance review workflows",
       "Real-time claim status tracking",
     ],
+    screenshot: "/assets/kaarya/screenshots/Reimbursment.png",
     icon: Receipt,
   },
   {
@@ -120,13 +124,14 @@ const FEATURES: FeatureCategory[] = [
     title: "Onboarding & Offboarding",
     summary: "Track employee joining, onboarding progress, and exit processes.",
     details:
-      "Guide new hires from invitation to active status—including bulk CSV/Excel onboarding—and manage structured exit pipelines when people move on.",
+      "Guide new hires from invitation to active status - including bulk CSV/Excel onboarding - and manage structured exit pipelines when people move on.",
     highlights: [
       "Email invitations & bulk employee upload",
       "Onboarding progress tracking",
       "Structured offboarding & exit pipeline",
       "Complete lifecycle & status records",
     ],
+    screenshot: "/assets/kaarya/screenshots/Offboarding%20and%20onboarding.png",
     icon: UserCheck,
   },
   {
@@ -141,6 +146,7 @@ const FEATURES: FeatureCategory[] = [
       "Organizational policies & acknowledgements",
       "Activity logs & audit trail",
     ],
+    screenshot: "/assets/kaarya/screenshots/Policies%20&%20Access%20management.png",
     icon: ShieldCheck,
   },
   {
@@ -155,6 +161,7 @@ const FEATURES: FeatureCategory[] = [
       "Team & contribution visibility",
       "Integrated with employee profiles",
     ],
+    screenshot: "/assets/kaarya/screenshots/Rewards%20&Recognition.png",
     icon: Award,
   },
 ];
@@ -173,7 +180,7 @@ function FeaturesPage() {
               <span className="font-display italic text-gradient">manage your people.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-              Explore the eight core areas of Kaarya—built to be configured around your
+              Explore the eight core areas of Kaarya - built to be configured around your
               organization&apos;s structure, policies, and everyday HR workflows.
             </p>
           </div>
@@ -227,15 +234,14 @@ function FeaturesPage() {
                   </div>
 
                   <div className={reversed ? "lg:order-1" : ""}>
-                    <div className="gradient-border overflow-hidden rounded-3xl bg-accent/50 shadow-soft">
-                      <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 px-6 text-center">
-                        <span className="grid h-12 w-12 place-items-center rounded-2xl border border-border bg-card text-primary shadow-soft">
-                          <ImageIcon className="h-5 w-5" strokeWidth={1.75} aria-hidden />
-                        </span>
-                        <p className="text-sm font-medium text-muted-foreground">
-                          Product screenshot coming soon
-                        </p>
-                      </div>
+                    <div className="gradient-border overflow-hidden rounded-3xl bg-card shadow-soft">
+                      <img
+                        src={feature.screenshot}
+                        alt={`${feature.title} interface in Kaarya`}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-auto w-full object-cover"
+                      />
                     </div>
                   </div>
                 </div>
@@ -255,7 +261,7 @@ function FeaturesPage() {
             </p>
             <div className="relative mt-8 flex flex-wrap justify-center gap-3">
               <Btn href="/#contact" variant="light">
-                Request a Demo <Arrow />
+                Contact for Demo <Arrow />
               </Btn>
               <Btn href="/docs" variant="outline-light">
                 Explore Documentation

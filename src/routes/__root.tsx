@@ -92,7 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico?v=kaarya", type: "image/x-icon" },
+      { rel: "icon", href: "/assets/kaarya/logo/Logo%20Icon.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,

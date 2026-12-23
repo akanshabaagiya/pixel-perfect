@@ -19,13 +19,7 @@ export function useReveal(dep?: unknown) {
 export function Logo() {
   return (
     <Link to="/" className="flex items-center">
-      <img
-        src="/brand/kaarya-logo.png"
-        alt="Kaarya"
-        width={578}
-        height={145}
-        className="h-6 w-auto"
-      />
+      <img src="/assets/kaarya/logo/Karya%20(Dark)%20(1).png" alt="Kaarya" className="h-7 w-auto" />
     </Link>
   );
 }
@@ -97,10 +91,11 @@ export function BrowserFrame({ url, children }: { url: string; children: ReactNo
   );
 }
 
-const FEATURE_LINKS: [string, string][] = [
+const PRODUCT_DROPDOWN_LINKS: [string, string][] = [
+  ["Features", "/features"],
   ["Employee Management", "/features#feature-employee"],
   ["Organization Management", "/features#feature-organization"],
-  ["Attendance & Leave", "/features#feature-attendance"],
+  ["Leave & Attendance", "/features#feature-attendance"],
   ["Compensation & Salary Structure", "/features#feature-compensation"],
   ["Reimbursements", "/features#feature-reimbursement"],
   ["Onboarding & Offboarding", "/features#feature-onboarding"],
@@ -108,42 +103,28 @@ const FEATURE_LINKS: [string, string][] = [
   ["Rewards & Recognition", "/features#feature-rewards"],
 ];
 
-const NAV_BEFORE: [string, string][] = [["Product", "/#product"]];
-
-const NAV_AFTER: [string, string][] = [
-  ["Implementation", "/#implementation"],
-  ["Documents", "/docs"],
-  ["About", "/#about"],
+const NAV_LINKS: [string, string][] = [
+  ["How it works", "/#implementation"],
   ["FAQs", "/#faqs"],
   ["Contact", "/#contact"],
-  ["Demo", "/#contact"],
 ];
 
 export function Nav() {
   const [open, setOpen] = useState(false);
-  const [featuresOpen, setFeaturesOpen] = useState(false);
+  const [productOpen, setProductOpen] = useState(false);
   return (
     <header className="fixed inset-x-0 top-4 z-50 px-4">
       <nav className="glass mx-auto max-w-6xl rounded-2xl border border-border/80 px-4 py-2.5 shadow-soft">
         <div className="flex items-center justify-between gap-4">
           <Logo />
-          <div className="hidden items-center gap-5 lg:flex">
-            {NAV_BEFORE.map(([l, href]) => (
-              <a
-                key={l}
-                href={href}
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-ink"
-              >
-                {l}
-              </a>
-            ))}
+          <div className="ml-auto hidden items-center gap-6 lg:flex">
             <div className="group relative">
               <a
-                href="/features"
+                href="/#product"
                 aria-haspopup="true"
                 className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-ink"
               >
-                Features
+                Product
                 <span
                   aria-hidden
                   className="text-[10px] transition-transform duration-200 group-hover:rotate-180 group-focus-within:rotate-180"
@@ -153,7 +134,7 @@ export function Nav() {
               </a>
               <div className="pointer-events-none invisible absolute left-0 top-full pt-2 opacity-0 transition-all duration-200 group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:opacity-100">
                 <div className="w-72 rounded-2xl border border-border bg-card p-2 shadow-float">
-                  {FEATURE_LINKS.map(([label, href]) => (
+                  {PRODUCT_DROPDOWN_LINKS.map(([label, href]) => (
                     <a
                       key={href}
                       href={href}
@@ -165,7 +146,7 @@ export function Nav() {
                 </div>
               </div>
             </div>
-            {NAV_AFTER.map(([l, href]) => (
+            {NAV_LINKS.map(([l, href]) => (
               <a
                 key={l}
                 href={href}
@@ -197,36 +178,36 @@ export function Nav() {
           className={`grid transition-all duration-300 lg:hidden ${open ? "grid-rows-[1fr] pt-3" : "grid-rows-[0fr]"}`}
         >
           <div className="max-h-[75vh] overflow-y-auto">
-            {NAV_BEFORE.map(([l, href]) => (
-              <a
-                key={l}
-                href={href}
-                onClick={() => setOpen(false)}
-                className="block rounded-lg px-2 py-2.5 text-sm font-medium text-ink hover:bg-accent"
-              >
-                {l}
-              </a>
-            ))}
             <div>
               <button
                 type="button"
-                aria-expanded={featuresOpen}
-                onClick={() => setFeaturesOpen((f) => !f)}
+                aria-expanded={productOpen}
+                onClick={() => setProductOpen((p) => !p)}
                 className="flex w-full items-center justify-between rounded-lg px-2 py-2.5 text-left text-sm font-medium text-ink hover:bg-accent"
               >
-                <span>Features</span>
+                <span>Product</span>
                 <span aria-hidden className="text-xs text-muted-foreground">
-                  {featuresOpen ? "−" : "+"}
+                  {productOpen ? "−" : "+"}
                 </span>
               </button>
-              {featuresOpen && (
+              {productOpen && (
                 <div className="ml-3 border-l border-border pl-3 pb-1">
-                  {FEATURE_LINKS.map(([label, href]) => (
+                  <a
+                    href="/#product"
+                    onClick={() => {
+                      setProductOpen(false);
+                      setOpen(false);
+                    }}
+                    className="block rounded-lg px-2 py-2 text-sm font-medium text-ink hover:bg-accent"
+                  >
+                    Product Overview
+                  </a>
+                  {PRODUCT_DROPDOWN_LINKS.map(([label, href]) => (
                     <a
                       key={href}
                       href={href}
                       onClick={() => {
-                        setFeaturesOpen(false);
+                        setProductOpen(false);
                         setOpen(false);
                       }}
                       className="block rounded-lg px-2 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-ink"
@@ -237,7 +218,7 @@ export function Nav() {
                 </div>
               )}
             </div>
-            {NAV_AFTER.map(([l, href]) => (
+            {NAV_LINKS.map(([l, href]) => (
               <a
                 key={l}
                 href={href}
@@ -260,7 +241,7 @@ export function Footer() {
       "Product",
       [
         ["Features", "/features"],
-        ["Implementation", "/#implementation"],
+        ["How it works", "/#implementation"],
         ["Why Kaarya", "/#why"],
       ],
     ],
@@ -288,7 +269,7 @@ export function Footer() {
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm text-muted-foreground">
-            Open-source, self-hostable, multi-tenant HRMS for teams that want to own their HR
+            Open-source, self-hosted, and Multi-Entity HRMS for teams that want to own their HR
             infrastructure.
           </p>
         </div>
